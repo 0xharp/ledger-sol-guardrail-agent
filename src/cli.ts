@@ -65,11 +65,19 @@ interface RunOpts {
   tee: boolean;
 }
 
+/** cmd.exe splits unquoted spaces, so quote args like '0.01 SOL' on Windows. */
+function quoteForWin(a: string): string {
+  return /[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a;
+}
+
 function run(args: string[], opts: RunOpts): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(BIN, args, {
+    // On Windows the CLI is `wallet-cli.cmd`; a .cmd can only be launched through
+    // a shell, so we run via the shell and quote space-bearing args ourselves.
+    const isWin = process.platform === "win32";
+    const child = spawn(BIN, isWin ? args.map(quoteForWin) : args, {
       stdio: ["ignore", "pipe", "pipe"],
-      shell: false,
+      shell: isWin,
     });
 
     let stdout = "";
