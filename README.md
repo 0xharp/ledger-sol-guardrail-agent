@@ -164,9 +164,9 @@ reference you hold, but it's the weak point to watch on Solana.
 
 Other fair, backable notes:
 
-- Both tools are explicitly **v1 / experimental** — breaking changes expected.
-- Solana `send`/`receive`/`swap execute` are **mainnet-only** (no testnet path),
-  so on-device demos move real SOL — use tiny amounts and a secondary account.
+- The Wallet CLI is explicitly **v1 / experimental** — breaking changes expected.
+- Solana `send` is **mainnet-only** in the CLI (no testnet path), so the on-device
+  demos move real SOL — use tiny amounts and a secondary account.
 - The human-in-the-loop confirm is **deliberate friction**. That's the cost. For
   anything touching value, it's the right trade — and it's the *only* layer in
   this stack that a compromised runtime can't forge.
@@ -177,9 +177,9 @@ Other fair, backable notes:
 
 ```
 src/
-  agent.ts             entry point + brain dispatcher (sdk | api | mock)
-  sdk-driver.ts        default brain: Claude Agent SDK, subscription auth, our tools as MCP
-  planner.ts           api-key loop brain + deterministic mock brain (dry-run)
+  agent.ts             entry point + brain dispatcher (claude-agent-sdk | mock)
+  sdk-driver.ts        default brain: Claude Agent SDK, subscription auth, tools as in-process MCP
+  planner.ts           the mock brain — a deterministic plan for the dry-run
   task.ts              shared agent persona + per-scenario task construction
   cli.ts               wallet-cli exec wrapper (--output json / device-gated, teed)
   tools/readonly.ts    getBalances — autonomous read
