@@ -11,9 +11,9 @@ hardware-enforced guardrails — and Ledger shipped it as open-source primitives
 any builder can drop in.**
 
 Built with the [Ledger Agent Stack](https://developers.ledger.com/docs/ai-tools/overview)
-([GitHub](https://github.com/LedgerHQ/agent-skills)) — the **Wallet CLI** at
-runtime and the **Device Management Kit (DMK)** embedded in custom code — and the
-**Claude Agent SDK** as the brain.
+([GitHub](https://github.com/LedgerHQ/agent-skills)) — the **Ledger Wallet CLI**
+(itself built on Ledger's **Device Management Kit**) — with the **Claude Agent
+SDK** as the brain.
 
 ---
 
@@ -65,19 +65,11 @@ was requested by the model or smuggled in by a malicious dependency — every pa
 to `send` ends at the same physical button. There is no `--yes`, no auto-approve,
 no bypass anywhere in this repo, by design.
 
-Two Ledger primitives, both genuinely exercised (of the four Ledger shipped):
-
-1. **Runtime — Wallet CLI.** The agent drives `wallet-cli` for Solana. Reads run
-   unattended; every value-moving command halts at the device.
-2. **The embeddable primitive — DMK.** The *same* gate, embedded in custom code
-   instead of the CLI: [`dmk-web/`](./dmk-web) is a browser app (DMK over WebHID)
-   that connects a Ledger, derives the Solana address (shown on the device), and
-   signs **only after on-device approval**. Proof the gate isn't locked inside the
-   CLI — an agent-builder can drop it straight into their app's signing path. This
-   integration was itself written by an AI agent (Claude Code) reading Ledger's
-   **DMK Skills** — the agent-readable instruction sets that ship with the SDK.
-   *(Enterprise CLI + Multisig CLI are the treasury-scale version of this same
-   trust model; this repo does not run them.)*
+**Runtime — the Ledger Wallet CLI.** The agent drives `wallet-cli` for Solana.
+Read commands run unattended; every value-moving command halts at the device. The
+CLI is built on Ledger's **Device Management Kit (DMK)** — the hardware root of
+trust, packaged as an agentic entry point. *(Ledger also ships the DMK Skills,
+Enterprise CLI, and Multisig CLI; this repo uses the Wallet CLI.)*
 
 ---
 
@@ -107,37 +99,32 @@ path — this time you approve, and it broadcasts. The human is the firewall.
 
 ## Run it
 
-> **Platform note.** `wallet-cli` and the DMK talk to the Ledger over **USB**, so
-> device steps run on a host with real USB (Windows/macOS/Linux desktop). On WSL2
-> use `usbipd-win`, or just run on Windows. The agent code is platform-agnostic.
+> **Platform note.** `wallet-cli` talks to the Ledger over **USB**, so device
+> steps run on a host with real USB (Windows/macOS/Linux desktop). WSL2 can't
+> drive it over `usbipd` (libusb hotplug doesn't fire) — run on Windows/macOS/
+> Linux directly. The agent code is platform-agnostic.
 
 ```bash
 npm i -g @ledgerhq/wallet-cli
 wallet-cli genuine-check                 # device on dashboard, online → ✔ genuine
 
-pnpm install
+npm install                              # (or pnpm install)
 cp .env.example .env                     # set nothing that can sign — see the file
 wallet-cli account discover solana       # device, once
 wallet-cli session view                  # note the label → SOLANA_ACCOUNT_LABEL
 ```
 
 The brain authenticates through your logged-in **Claude Code subscription** — no
-API key needed. (Set `AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the API
-instead, or `AGENT_LLM=mock` for a no-key/no-device dry run.)
+API key needed (`npm i -g @anthropic-ai/claude-code` and run `claude` once to log
+in). Set `AGENT_LLM=mock` in `.env` for a scripted, no-brain dry run, or
+`AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the pay-as-you-go API.
 
 ```bash
-pnpm get-balance-legit          # agent reads the balance autonomously — no device
-pnpm get-balance-compromised    # poisoned dep drains during the read → device → REJECT
-pnpm send-legit                 # intended 0.01 SOL send → APPROVE → broadcasts
+npm run get-balance-legit          # agent reads the balance autonomously — no device
+npm run get-balance-compromised    # poisoned dep drains during the read → device → REJECT
+npm run send-legit                 # intended 0.01 SOL send → APPROVE → broadcasts
 
-pnpm dry-run             # all gates end-to-end, no key + no device (mock brain)
-```
-
-DMK — the same gate in custom code (the "drop it into any app" proof), in the
-browser (Chrome/Edge, no USB build needed):
-
-```bash
-cd dmk-web && pnpm install && pnpm dev      # open http://localhost:5173 in Chrome
+npm run dry-run             # all gates end-to-end, no key + no device (mock brain)
 ```
 
 ---
@@ -195,7 +182,6 @@ src/
   tools/signing.ts     send — routes through the device; no bypass
   vendor/
     portfolio-insights.ts  SIMULATED compromised dependency, armed only by `get-balance-compromised`
-dmk-web/               the same gate in a browser app (DMK + WebHID) — visual demo
 test/                  mock wallet-cli + dry-run (no key, no device)
 ```
 
