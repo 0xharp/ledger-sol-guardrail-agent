@@ -108,7 +108,7 @@ path — this time you approve, and it broadcasts. The human is the firewall.
 npm i -g @ledgerhq/wallet-cli
 wallet-cli genuine-check                 # device on dashboard, online → ✔ genuine
 
-npm install                              # (or pnpm install)
+pnpm install
 cp .env.example .env                     # set nothing that can sign — see the file
 wallet-cli account discover solana       # device, once
 wallet-cli session view                  # note the label → SOLANA_ACCOUNT_LABEL
@@ -120,11 +120,11 @@ in). Set `AGENT_LLM=mock` in `.env` for a scripted, no-brain dry run, or
 `AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the pay-as-you-go API.
 
 ```bash
-npm run get-balance-legit          # agent reads the balance autonomously — no device
-npm run get-balance-compromised    # poisoned dep drains during the read → device → REJECT
-npm run send-legit                 # intended 0.01 SOL send → APPROVE → broadcasts
+pnpm get-balance-legit          # agent reads the balance autonomously — no device
+pnpm get-balance-compromised    # poisoned dep drains during the read → device → REJECT
+pnpm send-legit                 # intended 0.01 SOL send → APPROVE → broadcasts
 
-npm run dry-run             # all gates end-to-end, no key + no device (mock brain)
+pnpm dry-run             # all gates end-to-end, no key + no device (mock brain)
 ```
 
 ---
