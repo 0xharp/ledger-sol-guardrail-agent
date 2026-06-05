@@ -104,10 +104,9 @@ path — this time you approve, and it broadcasts. The human is the firewall.
 
 ## Run it
 
-> **Platform note.** `wallet-cli` talks to the Ledger over **USB**, so device
-> steps run on a host with real USB (Windows/macOS/Linux desktop). WSL2 can't
-> drive it over `usbipd` (libusb hotplug doesn't fire) — run on Windows/macOS/
-> Linux directly. The agent code is platform-agnostic.
+> **Platform note.** `wallet-cli` talks to the Ledger over **USB**, so run the
+> device steps on **macOS, Windows, or Linux**. The agent code is
+> platform-agnostic.
 
 ```bash
 npm i -g @ledgerhq/wallet-cli
