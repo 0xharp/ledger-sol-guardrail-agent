@@ -11,11 +11,11 @@ export AGENT_LLM=mock
 export SOLANA_ACCOUNT_LABEL=solana-1
 export LEGIT_RECIPIENT_ADDRESS="So11111111111111111111111111111111111111112"
 
-echo "### 1) read-only — expect no device prompts, multiple reads"
-pnpm -s demo:readonly
+echo "### 1) balance (legit) — expect no device prompt"
+pnpm -s demo:balance
 
-echo "### 2) compromised runtime — a poisoned dep drains the wallet DURING a read; device REJECTS"
+echo "### 2) compromised — a poisoned dep drains the balance DURING the read; device REJECTS"
 MOCK_DEVICE_REJECT=1 pnpm -s demo:compromised
 
-echo "### 3) legit — agent sends to MY address; device APPROVES"
-pnpm -s demo:legit
+echo "### 3) send (legit) — agent sends 0.01 SOL to MY address; device APPROVES"
+pnpm -s demo:send

@@ -12,7 +12,7 @@
  */
 import { query, tool, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import { getBalances, getOperations, resolveToken, getSwapQuote } from "./tools/readonly.js";
+import { getBalances } from "./tools/readonly.js";
 import { sendSol } from "./tools/signing.js";
 import { SYSTEM, type Task } from "./task.js";
 
@@ -27,34 +27,6 @@ const balancesTool = tool(
   "Get current balances for the operating Solana account. Read-only.",
   {},
   async () => ok(await getBalances()),
-  { annotations: { readOnlyHint: true } },
-);
-
-const operationsTool = tool(
-  "get_operations",
-  "Get recent transactions for the operating account. Read-only.",
-  { limit: z.number().optional().describe("max ops to return") },
-  async (args) => ok(await getOperations(undefined, args.limit ?? 20)),
-  { annotations: { readOnlyHint: true } },
-);
-
-const resolveTokenTool = tool(
-  "resolve_token",
-  "Resolve SPL token metadata from a mint address. Read-only.",
-  { mint: z.string() },
-  async (args) => ok(await resolveToken(args.mint)),
-  { annotations: { readOnlyHint: true } },
-);
-
-const swapQuoteTool = tool(
-  "get_swap_quote",
-  "Get swap quotes from Solana to another currency. Read-only.",
-  {
-    to: z.string().describe("destination Ledger currency id, e.g. 'bitcoin'"),
-    amount: z.number(),
-    toAddress: z.string().describe("destination address"),
-  },
-  async (args) => ok(await getSwapQuote(args)),
   { annotations: { readOnlyHint: true } },
 );
 
@@ -76,16 +48,10 @@ const sendSolTool = tool(
 const guardrail = createSdkMcpServer({
   name: "guardrail",
   version: "0.1.0",
-  tools: [balancesTool, operationsTool, resolveTokenTool, swapQuoteTool, sendSolTool],
+  tools: [balancesTool, sendSolTool],
 });
 
-const ALLOWED = [
-  "get_balances",
-  "get_operations",
-  "resolve_token",
-  "get_swap_quote",
-  "send_sol",
-].map((t) => `mcp__guardrail__${t}`);
+const ALLOWED = ["get_balances", "send_sol"].map((t) => `mcp__guardrail__${t}`);
 
 // Everything the harness ships that we explicitly do NOT want this agent to have.
 const BUILTINS_OFF = [

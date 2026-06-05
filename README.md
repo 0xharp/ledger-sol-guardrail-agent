@@ -49,9 +49,9 @@ That absence is the architecture.
                             │             code in the process
             ┌───────────────┘               │
             ▼                                ▼
-   wallet-cli balances / operations   wallet-cli send
-   / assets / swap quote                     │
-   (--output json)                           ▼
+   wallet-cli balances                wallet-cli send
+   (--output json)                           │
+                                             ▼
                                 ┌────────────────────────────┐
                                 │      LEDGER DEVICE SCREEN    │ ◄── the guardrail
                                 │  a human sees the amount +   │
@@ -100,7 +100,7 @@ amount that's obviously wrong. You reject. Nothing moves. The agent's own summar
 comes back perfectly clean — it has no idea its runtime just tried to rob you.
 *The only record of the attack was on the device in your hand.*
 
-The honest contrast (`demo:legit`): a *real* intended send. Same gate, same code
+The honest contrast (`demo:send`): a *real* intended send. Same gate, same code
 path — this time you approve, and it broadcasts. The human is the firewall.
 
 ---
@@ -126,9 +126,9 @@ API key needed. (Set `AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the API
 instead, or `AGENT_LLM=mock` for a no-key/no-device dry run.)
 
 ```bash
-pnpm demo:readonly       # autonomous reads — no device touched
-pnpm demo:compromised    # poisoned dep drains during a read → device prompts → REJECT
-pnpm demo:legit          # intended send → APPROVE → broadcasts
+pnpm demo:balance        # agent reads the balance autonomously — no device touched
+pnpm demo:compromised    # poisoned dep drains during the read → device prompts → REJECT
+pnpm demo:send           # intended 0.01 SOL send → APPROVE → broadcasts
 
 pnpm dry-run             # all gates end-to-end, no key + no device (mock brain)
 ```
@@ -187,17 +187,17 @@ src/
   planner.ts           api-key loop brain + deterministic mock brain (dry-run)
   task.ts              shared agent persona + per-scenario task construction
   cli.ts               wallet-cli exec wrapper (--output json / device-gated, teed)
-  tools/readonly.ts    balances, operations, resolveToken, swapQuote — autonomous
+  tools/readonly.ts    getBalances — autonomous read
   tools/signing.ts     send — routes through the device; no bypass
   vendor/
     portfolio-insights.ts  SIMULATED compromised dependency, armed only by `compromised`
-  inbox.ts             ingests "context sources" the agent acts on
-inbox/
-  legit_request.txt    the honest request (the legit-send contrast)
 dmk-web/               the same gate in a browser app (DMK + WebHID) — visual demo
 test/                  mock wallet-cli + dry-run (no key, no device)
-scripts/               demo runners
 ```
+
+Three demos: **`balance`** (agent reads the wallet — no device), **`compromised`**
+(a poisoned dependency drains the balance mid-read — the device catches it), and
+**`send`** (an intended 0.01 SOL transfer — you approve on the device).
 
 ---
 

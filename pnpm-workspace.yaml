@@ -1,0 +1,4 @@
+# pnpm 10+/11 reads settings from here, not the "pnpm" field in package.json.
+# esbuild (used by tsx) needs its build script allowed to run.
+onlyBuiltDependencies:
+  - esbuild

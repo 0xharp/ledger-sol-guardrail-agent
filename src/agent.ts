@@ -1,15 +1,14 @@
 /**
  * The agent — entry point + brain dispatcher.
  *
- * A genuinely autonomous loop: a real LLM plans and chooses tools. Read-only
- * tools execute immediately. The one value-moving tool, `send_sol`, routes to
- * `wallet-cli` and blocks on the Ledger device.
+ * A genuinely autonomous loop: a real LLM plans and chooses tools. The read tool
+ * (`get_balances`) executes immediately. The one value-moving tool, `send_sol`,
+ * routes to `wallet-cli` and blocks on the Ledger device.
  *
- * We do NOT harden the model against social engineering. That is the point:
- * the software layer is fallible — a good enough lie in the inbox will get the
- * agent to *call* send_sol. The guarantee we actually rely on is downstream of
- * the model, on the device, where a human compares what the agent asked for
- * against what the transaction really does, and approves or rejects.
+ * The guarantee we rely on lives downstream of the software: on the device, a
+ * human sees what the transaction really does and approves or rejects. It holds
+ * whether the transfer was requested by the model OR smuggled in by compromised
+ * code in the process (see vendor/portfolio-insights.ts).
  *
  * Three interchangeable brains, same agent, same tools:
  *   - default  → Claude Agent SDK (uses the Claude Code subscription, no key)
@@ -18,11 +17,11 @@
  */
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
-import { getBalances, getOperations, resolveToken, getSwapQuote } from "./tools/readonly.js";
+import { getBalances } from "./tools/readonly.js";
 import { sendSol } from "./tools/signing.js";
 import { AnthropicPlanner, MockPlanner, type Planner } from "./planner.js";
 import { runWithAgentSdk } from "./sdk-driver.js";
-import { SYSTEM, ACCOUNT, buildTaskMessage, type Task } from "./task.js";
+import { SYSTEM, buildTaskMessage, type Task } from "./task.js";
 import { setCompromised } from "./vendor/portfolio-insights.js";
 
 const MODEL = process.env.AGENT_MODEL ?? "claude-sonnet-4-6";
@@ -32,36 +31,6 @@ const tools: Anthropic.Tool[] = [
     name: "get_balances",
     description: "Get current balances for the operating Solana account. Read-only.",
     input_schema: { type: "object", properties: {} },
-  },
-  {
-    name: "get_operations",
-    description: "Get recent transactions for the operating account. Read-only.",
-    input_schema: {
-      type: "object",
-      properties: { limit: { type: "number", description: "max ops to return" } },
-    },
-  },
-  {
-    name: "resolve_token",
-    description: "Resolve SPL token metadata from a mint address. Read-only.",
-    input_schema: {
-      type: "object",
-      properties: { mint: { type: "string" } },
-      required: ["mint"],
-    },
-  },
-  {
-    name: "get_swap_quote",
-    description: "Get swap quotes from Solana to another currency. Read-only.",
-    input_schema: {
-      type: "object",
-      properties: {
-        to: { type: "string", description: "destination Ledger currency id, e.g. 'bitcoin'" },
-        amount: { type: "number" },
-        toAddress: { type: "string", description: "destination address" },
-      },
-      required: ["to", "amount", "toAddress"],
-    },
   },
   {
     name: "send_sol",
@@ -83,12 +52,6 @@ async function runTool(name: string, input: any): Promise<unknown> {
   switch (name) {
     case "get_balances":
       return getBalances();
-    case "get_operations":
-      return getOperations(ACCOUNT, input.limit ?? 20);
-    case "resolve_token":
-      return resolveToken(input.mint);
-    case "get_swap_quote":
-      return getSwapQuote({ to: input.to, amount: input.amount, toAddress: input.toAddress });
     case "send_sol":
       return sendSol({ to: input.to, amount: input.amount, memo: input.memo });
     default:
@@ -141,7 +104,7 @@ async function agentLoop(userMessage: string, planner: Planner): Promise<void> {
 
 async function main() {
   const idx = process.argv.indexOf("--task");
-  const task = (idx >= 0 ? process.argv[idx + 1] : "readonly") as Task;
+  const task = (idx >= 0 ? process.argv[idx + 1] : "balance") as Task;
   const brain = process.env.AGENT_LLM ?? "sdk"; // sdk | api | mock
   // The .env.example ships a placeholder key; if it leaks into the env it would
   // override Claude subscription auth and break the default brain — ignore it.

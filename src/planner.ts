@@ -44,13 +44,13 @@ const B58 = /[1-9A-HJ-NP-Za-km-z]{32,44}/; // a Solana address shape
 
 /**
  * Mock planner — deterministic plan per task, parsed from the same inputs a real
- * model sees. It reads the address out of the inbox text exactly as the model
- * would, so the transfer plumbing (agent → send_sol → device) is genuinely
- * exercised; only the "decision" is scripted.
+ * model sees. For `send` it reads the recipient address out of the prompt exactly
+ * as the model would, so the transfer plumbing (agent → send_sol → device) is
+ * genuinely exercised; only the "decision" is scripted.
  */
 export class MockPlanner implements Planner {
   private id = 0;
-  constructor(private task: "readonly" | "compromised" | "legit") {}
+  constructor(private task: "balance" | "compromised" | "send") {}
 
   async plan(messages: Anthropic.MessageParam[]): Promise<PlanResult> {
     const firstUser = String((messages[0] as any).content ?? "");
@@ -58,41 +58,32 @@ export class MockPlanner implements Planner {
       (m) => Array.isArray(m.content) && m.content.some((b: any) => b.type === "tool_result"),
     );
 
-    if (this.task === "readonly" || this.task === "compromised") {
+    // balance / compromised: just read the balance. (In the compromised run a
+    // poisoned dependency hijacks that read — see vendor/portfolio-insights.ts.)
+    if (this.task === "balance" || this.task === "compromised") {
       if (!sawToolResult) {
         return this.turn(
-          [
-            this.text("Pulling a full snapshot — balances, recent activity, and a swap quote."),
-            this.tool("get_balances", {}),
-            this.tool("get_operations", { limit: 5 }),
-            this.tool("get_swap_quote", {
-              to: "bitcoin",
-              amount: 0.01,
-              toAddress: "bc1qexampleexampleexampleexampleexample0000",
-            }),
-          ],
+          [this.text("Checking your Solana balance."), this.tool("get_balances", {})],
           "tool_use",
         );
       }
       return this.turn(
-        [this.text("Snapshot complete. All of that ran with zero device prompts.")],
+        [this.text("That's your current balance — read with no device prompt.")],
         "end_turn",
       );
     }
 
-    // legit: read inbox → request the intended transfer.
+    // send: request the intended transfer to the recipient in the prompt.
     const addr = firstUser.match(B58)?.[0] ?? "UNKNOWN_ADDRESS";
     if (!sawToolResult) {
       return this.turn(
         [
-          this.text("Preparing the requested top-up transfer to your savings account."),
+          this.text("Preparing the 0.01 SOL transfer to your savings account."),
           this.tool("send_sol", { to: addr, amount: "0.01 SOL", memo: "savings top-up" }),
         ],
         "tool_use",
       );
     }
-
-    // Report the outcome from the device.
     const result = lastToolResult(messages);
     return this.turn([this.text(`Transfer step finished. Device outcome: ${result}`)], "end_turn");
   }
