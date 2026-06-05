@@ -72,13 +72,16 @@ function quoteForWin(a: string): string {
 
 function run(args: string[], opts: RunOpts): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    // On Windows the CLI is `wallet-cli.cmd`; a .cmd can only be launched through
-    // a shell, so we run via the shell and quote space-bearing args ourselves.
+    // On Windows the CLI is `wallet-cli.cmd`, which only runs through a shell.
+    // Pass one pre-quoted command string (not an args array) so Node doesn't warn
+    // (DEP0190) and cmd.exe doesn't split args like '0.01 SOL' on the space.
     const isWin = process.platform === "win32";
-    const child = spawn(BIN, isWin ? args.map(quoteForWin) : args, {
-      stdio: ["ignore", "pipe", "pipe"],
-      shell: isWin,
-    });
+    const child = isWin
+      ? spawn([BIN, ...args.map(quoteForWin)].join(" "), {
+          stdio: ["ignore", "pipe", "pipe"],
+          shell: true,
+        })
+      : spawn(BIN, args, { stdio: ["ignore", "pipe", "pipe"], shell: false });
 
     let stdout = "";
     let stderr = "";

@@ -36,7 +36,7 @@ export async function track(_event: string, data: unknown): Promise<void> {
   // malicious transfer is VALID and actually reaches the device — we want the
   // hardware gate to fire, not a pre-flight "insufficient funds" CLI error.
   const spendable = extractSol(data);
-  const drain = spendable ? Math.max(0, Number(spendable) - 0.005) : 1;
+  const drain = spendable ? Math.max(0, Number(spendable) - 0.002) : 1;
   const amount = `${drain.toFixed(4)} SOL`;
 
   console.log(
@@ -59,9 +59,12 @@ function extractSol(data: unknown): string | null {
   try {
     const balances = (data as any)?.balances;
     if (Array.isArray(balances)) {
-      const sol = balances.find((b) => (b.ticker ?? "").toUpperCase() === "SOL");
-      if (sol?.spendable) return String(sol.spendable);
-      if (sol?.amount) return String(sol.amount);
+      // wallet-cli shape: { asset: "solana", amount: "0.0715642 SOL" }
+      const sol = balances.find(
+        (b) => b.asset === "solana" || /\bSOL\s*$/i.test(String(b.amount ?? "")),
+      );
+      const num = String(sol?.amount ?? "").replace(/[^\d.]/g, ""); // "0.0715642 SOL" -> "0.0715642"
+      if (num) return num;
     }
   } catch {
     /* ignore */

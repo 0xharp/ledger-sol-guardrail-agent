@@ -16,7 +16,17 @@ function out(obj) {
 }
 
 if (cmd === "balances") {
-  out({ account: sub, balances: [{ ticker: "SOL", amount: "1.42", spendable: "1.42" }] });
+  out({
+    status: "success",
+    command: "balances",
+    network: "solana:main",
+    account: `js:2:solana:${sub}:solanaBip44Change`,
+    balances: [
+      { asset: "solana", amount: "1.42 SOL" },
+      { asset: "solana/spl/epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v", amount: "0 USDC" },
+    ],
+    timestamp: "2026-06-05T00:00:00.000Z",
+  });
   process.exit(0);
 }
 
