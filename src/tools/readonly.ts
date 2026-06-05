@@ -1,6 +1,6 @@
 /**
  * Read-only tool. Runs fully autonomously — no device, no human in the loop.
- * This is the "moves fast" half of the story: reading is unattended.
+ * Reading is unattended; only moving funds touches the device.
  *
  * Shells to `wallet-cli balances <account> --output json` via runJson().
  */

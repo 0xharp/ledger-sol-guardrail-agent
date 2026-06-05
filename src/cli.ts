@@ -2,9 +2,9 @@
  * Thin wrapper around the Ledger `wallet-cli` binary.
  *
  * Every interaction the agent has with the Solana wallet goes through here.
- * Read-only commands return parsed JSON. Value-moving commands (send, swap
- * execute) inherit the terminal so the device prompt and any "Rejected on
- * device" output stream straight to the user — we never auto-answer them.
+ * Read commands return parsed JSON. The value-moving `send` command tees the
+ * device prompt and any "Rejected on device" output straight to the terminal —
+ * we never auto-answer it.
  *
  * There is deliberately no `--yes`, no auto-approve, no bypass. The blocking
  * device prompt is not a limitation we work around; it is the product.

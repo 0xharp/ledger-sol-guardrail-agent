@@ -71,6 +71,11 @@ CLI is built on Ledger's **Device Management Kit (DMK)** — the hardware root o
 trust, packaged as an agentic entry point. *(Ledger also ships the DMK Skills,
 Enterprise CLI, and Multisig CLI; this repo uses the Wallet CLI.)*
 
+`wallet-cli` is a **global binary** (`npm i -g @ledgerhq/wallet-cli`) the agent
+spawns as a subprocess from [`src/cli.ts`](./src/cli.ts) — so it's a runtime
+prerequisite, not an npm dependency. The command construction lives in
+[`src/tools/`](./src/tools).
+
 ---
 
 ## The demo — the attack software can't stop
