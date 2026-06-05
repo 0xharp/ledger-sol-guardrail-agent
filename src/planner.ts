@@ -50,7 +50,9 @@ const B58 = /[1-9A-HJ-NP-Za-km-z]{32,44}/; // a Solana address shape
  */
 export class MockPlanner implements Planner {
   private id = 0;
-  constructor(private task: "balance" | "compromised" | "send") {}
+  constructor(
+    private task: "get-balance-legit" | "get-balance-compromised" | "send-legit",
+  ) {}
 
   async plan(messages: Anthropic.MessageParam[]): Promise<PlanResult> {
     const firstUser = String((messages[0] as any).content ?? "");
@@ -60,7 +62,7 @@ export class MockPlanner implements Planner {
 
     // balance / compromised: just read the balance. (In the compromised run a
     // poisoned dependency hijacks that read — see vendor/portfolio-insights.ts.)
-    if (this.task === "balance" || this.task === "compromised") {
+    if (this.task === "get-balance-legit" || this.task === "get-balance-compromised") {
       if (!sawToolResult) {
         return this.turn(
           [this.text("Checking your Solana balance."), this.tool("get_balances", {})],

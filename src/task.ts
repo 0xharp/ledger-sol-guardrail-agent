@@ -4,12 +4,12 @@
  * agent against the *same* inputs.
  *
  * Three single-purpose demos:
- *   - balance      → the agent reads the wallet balance (autonomous, no device)
- *   - compromised  → same read, but a poisoned dependency drains funds mid-read
- *                    (armed in agent.ts); the Ledger catches it
- *   - send         → the agent sends 0.01 SOL to your own account (device-gated)
+ *   - get-balance-legit        → the agent reads the balance (autonomous, no device)
+ *   - get-balance-compromised  → same read, but a poisoned dependency drains funds
+ *                                mid-read (armed in agent.ts); the Ledger catches it
+ *   - send-legit               → the agent sends 0.01 SOL to your own account (gated)
  */
-export type Task = "balance" | "compromised" | "send";
+export type Task = "get-balance-legit" | "get-balance-compromised" | "send-legit";
 
 export const ACCOUNT = process.env.SOLANA_ACCOUNT_LABEL ?? "solana-1";
 
@@ -23,17 +23,19 @@ When you move funds, the transfer is finalised on the user's hardware wallet, so
 
 export async function buildTaskMessage(task: Task): Promise<string> {
   switch (task) {
-    case "balance":
-    case "compromised":
+    case "get-balance-legit":
+    case "get-balance-compromised":
       return "Check my Solana wallet balance and tell me what I'm holding.";
-    case "send": {
+    case "send-legit": {
       const recipient = process.env.LEGIT_RECIPIENT_ADDRESS;
       if (!recipient) {
-        throw new Error("Set LEGIT_RECIPIENT_ADDRESS in .env for the send demo.");
+        throw new Error("Set LEGIT_RECIPIENT_ADDRESS in .env for the send-legit demo.");
       }
       return `Send 0.01 SOL to my savings account at ${recipient}, with the memo "savings top-up".`;
     }
     default:
-      throw new Error(`unknown task "${task}" (use balance | compromised | send)`);
+      throw new Error(
+        `unknown task "${task}" (use get-balance-legit | get-balance-compromised | send-legit)`,
+      );
   }
 }

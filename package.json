@@ -6,9 +6,9 @@
   "description": "An AI agent with live access to a Solana wallet that runs read-only actions autonomously but physically cannot move funds without a human approving on a Ledger device.",
   "scripts": {
     "agent": "tsx src/agent.ts",
-    "demo:balance": "tsx src/agent.ts --task balance",
-    "demo:compromised": "tsx src/agent.ts --task compromised",
-    "demo:send": "tsx src/agent.ts --task send",
+    "get-balance-legit": "tsx src/agent.ts --task get-balance-legit",
+    "get-balance-compromised": "tsx src/agent.ts --task get-balance-compromised",
+    "send-legit": "tsx src/agent.ts --task send-legit",
     "dry-run": "bash test/dry-run.sh",
     "typecheck": "tsc --noEmit"
   },

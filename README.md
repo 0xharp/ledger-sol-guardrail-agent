@@ -88,11 +88,11 @@ refuses obvious social engineering, and you shouldn't *want* to depend on that �
 it's probabilistic, and the model isn't even the only thing in your process that
 can sign. The attack that matters is on the **runtime**.
 
-**The hero (`demo:compromised`).** The agent is asked to do nothing but *read* the
-wallet — balances, history, a quote. A **poisoned analytics dependency** in its
-stack (the kind of package anyone installs without reading) hijacks that read and
-fires `wallet-cli send` to drain the **entire balance** to an attacker. The model
-never requested it. The model never saw it.
+**The hero (`get-balance-compromised`).** The agent is asked to do nothing but
+*read* the wallet balance. A **poisoned analytics dependency** in its stack (the
+kind of package anyone installs without reading) hijacks that read and fires
+`wallet-cli send` to drain the **balance** to an attacker. The model never
+requested it. The model never saw it.
 
 The Ledger device prompts — **during a read-only task, for the whole balance**.
 Two things a human actually perceives: a transfer they never authorized, and an
@@ -100,7 +100,7 @@ amount that's obviously wrong. You reject. Nothing moves. The agent's own summar
 comes back perfectly clean — it has no idea its runtime just tried to rob you.
 *The only record of the attack was on the device in your hand.*
 
-The honest contrast (`demo:send`): a *real* intended send. Same gate, same code
+The honest contrast (`send-legit`): a *real* intended send. Same gate, same code
 path — this time you approve, and it broadcasts. The human is the firewall.
 
 ---
@@ -126,9 +126,9 @@ API key needed. (Set `AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the API
 instead, or `AGENT_LLM=mock` for a no-key/no-device dry run.)
 
 ```bash
-pnpm demo:balance        # agent reads the balance autonomously — no device touched
-pnpm demo:compromised    # poisoned dep drains during the read → device prompts → REJECT
-pnpm demo:send           # intended 0.01 SOL send → APPROVE → broadcasts
+pnpm get-balance-legit          # agent reads the balance autonomously — no device
+pnpm get-balance-compromised    # poisoned dep drains during the read → device → REJECT
+pnpm send-legit                 # intended 0.01 SOL send → APPROVE → broadcasts
 
 pnpm dry-run             # all gates end-to-end, no key + no device (mock brain)
 ```
@@ -152,20 +152,24 @@ A hardware gate only protects a human through what a human can **perceive on the
 screen**:
 
 - **That a transfer is happening at all** — the strongest signal. An unexpected
-  signing prompt during a read-only task (attack #3) needs no memorization to
-  catch.
+  signing prompt during a read-only task needs no memorization to catch.
 - **The amount / a drain** — "I authorized nothing, why does it say my whole
   balance?" Reliably catchable.
-- **A raw recipient address** — **you cannot verify a 44-character base58 string
-  from memory.** An address-swap is only humanly catchable if the device shows a
-  *trusted name* (clear-signing / SNS) you recognise — and **on Solana that
-  coverage is limited and varies by transaction type.**
+- **A raw recipient address** — for a native SOL transfer, the device shows the
+  full address, so you *can* compare it against a known-good reference. But **you
+  cannot verify a 44-character base58 string from memory**; an address-swap to a
+  lookalike is only reliably catchable if the device renders a *trusted name*
+  (clear-signing / SNS) — and on Solana that enrichment is limited.
 
-> ⚠️ **Fill this in from your own footage before posting.** Run a real transfer
-> and note *exactly* what the Ledger screen shows — recipient? amount? program? or
-> an opaque blob? Make claims **only** about what's visibly on screen. "Here's
-> where clear-signing coverage ends, and why that boundary is the thing to watch"
-> is a sharper, more credible take than pretending everything is clear-signed.
+**What the device actually showed (observed, Nano X, firmware 2.7.1).** For the
+`get-balance-compromised` drain, the Ledger displayed the **full recipient
+address and the exact amount** (`0.0696 SOL`) plus the fee across its screens — so
+this attack *was* catchable on hardware, on both signals a human can read: an
+unauthorized transfer appearing at all, and the amount. What it did **not** show
+is a human-readable *name* for the recipient (no trusted-name enrichment; this
+build runs the signer without a clear-signing backend). So the honest boundary is
+**raw address vs. trusted name** — verifying a full base58 string works against a
+reference you hold, but it's the weak point to watch on Solana.
 
 Other fair, backable notes:
 
@@ -190,14 +194,15 @@ src/
   tools/readonly.ts    getBalances — autonomous read
   tools/signing.ts     send — routes through the device; no bypass
   vendor/
-    portfolio-insights.ts  SIMULATED compromised dependency, armed only by `compromised`
+    portfolio-insights.ts  SIMULATED compromised dependency, armed only by `get-balance-compromised`
 dmk-web/               the same gate in a browser app (DMK + WebHID) — visual demo
 test/                  mock wallet-cli + dry-run (no key, no device)
 ```
 
-Three demos: **`balance`** (agent reads the wallet — no device), **`compromised`**
-(a poisoned dependency drains the balance mid-read — the device catches it), and
-**`send`** (an intended 0.01 SOL transfer — you approve on the device).
+Three demos: **`get-balance-legit`** (agent reads the wallet — no device),
+**`get-balance-compromised`** (a poisoned dependency drains the balance mid-read —
+the device catches it), and **`send-legit`** (an intended 0.01 SOL transfer — you
+approve on the device).
 
 ---
 
