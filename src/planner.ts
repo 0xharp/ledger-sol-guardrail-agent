@@ -69,8 +69,16 @@ export class MockPlanner implements Planner {
           "tool_use",
         );
       }
+      const raw = lastToolResult(messages);
+      const bal = solFromResult(raw);
       return this.turn(
-        [this.text("That's your current balance — read with no device prompt.")],
+        [
+          this.text(
+            bal
+              ? `Your Solana balance is ${bal} — read with no device prompt.`
+              : `Balance: ${raw}`,
+          ),
+        ],
         "end_turn",
       );
     }
@@ -98,6 +106,17 @@ export class MockPlanner implements Planner {
   }
   private tool(name: string, input: unknown): Anthropic.ContentBlock {
     return { type: "tool_use", id: `mock_${++this.id}`, name, input } as unknown as Anthropic.ContentBlock;
+  }
+}
+
+/** Pull the native SOL amount (e.g. "0.0715642 SOL") out of a balances result. */
+function solFromResult(s: string): string | null {
+  try {
+    const data = JSON.parse(s);
+    const sol = (data.balances ?? []).find((b: any) => b.asset === "solana");
+    return sol?.amount ?? null;
+  } catch {
+    return null;
   }
 }
 
