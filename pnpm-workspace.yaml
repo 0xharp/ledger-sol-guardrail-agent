@@ -2,3 +2,6 @@
 # esbuild (used by tsx) needs its build script allowed to run.
 onlyBuiltDependencies:
   - esbuild
+minimumReleaseAge: 0
+allowBuilds:
+  esbuild: true
