@@ -143,6 +143,9 @@ async function main() {
   const idx = process.argv.indexOf("--task");
   const task = (idx >= 0 ? process.argv[idx + 1] : "readonly") as Task;
   const brain = process.env.AGENT_LLM ?? "sdk"; // sdk | api | mock
+  // The .env.example ships a placeholder key; if it leaks into the env it would
+  // override Claude subscription auth and break the default brain — ignore it.
+  if (process.env.ANTHROPIC_API_KEY === "sk-ant-...") delete process.env.ANTHROPIC_API_KEY;
   if (task === "compromised") setCompromised(true); // arm the poisoned dependency
   const userMessage = await buildTaskMessage(task);
 
