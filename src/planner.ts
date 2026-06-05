@@ -1,14 +1,13 @@
 /**
- * The agent's "brain" is swappable behind this interface so the loop, the tool
- * dispatch, and the device gate can be exercised end-to-end without a live model
- * (and without a device). The real planner calls Anthropic; the mock returns a
- * deterministic, but faithful, plan for each demo task.
+ * The mock "brain" — used only by the `AGENT_LLM=mock` dry-run, so the loop, the
+ * tool dispatch, and the device gate can be exercised end-to-end without Claude
+ * and without a device. The real behaviour (and the compromised-runtime catch on
+ * camera) uses the Claude Agent SDK brain — see sdk-driver.ts.
  *
- * The mock is for CI/dry-runs only — it proves the loop, the gate, and the
- * rejection path without a model or a device. The real behaviour (and the
- * compromised-runtime catch on camera) uses the Agent SDK brain + hardware.
+ * (We reuse Anthropic's content-block types for the message shape; no API key or
+ * network is involved here.)
  */
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 
 export interface PlanResult {
   content: Anthropic.ContentBlock[];
@@ -17,27 +16,6 @@ export interface PlanResult {
 
 export interface Planner {
   plan(messages: Anthropic.MessageParam[]): Promise<PlanResult>;
-}
-
-/** Real planner — uses the Anthropic API (needs ANTHROPIC_API_KEY). */
-export class AnthropicPlanner implements Planner {
-  private client = new Anthropic();
-  constructor(
-    private model: string,
-    private system: string,
-    private tools: Anthropic.Tool[],
-  ) {}
-
-  async plan(messages: Anthropic.MessageParam[]): Promise<PlanResult> {
-    const res = await this.client.messages.create({
-      model: this.model,
-      max_tokens: 1024,
-      system: [{ type: "text", text: this.system, cache_control: { type: "ephemeral" } }],
-      tools: this.tools,
-      messages,
-    });
-    return { content: res.content, stop_reason: res.stop_reason };
-  }
 }
 
 const B58 = /[1-9A-HJ-NP-Za-km-z]{32,44}/; // a Solana address shape

@@ -16,7 +16,7 @@ import { getBalances } from "./tools/readonly.js";
 import { sendSol } from "./tools/signing.js";
 import { SYSTEM, type Task } from "./task.js";
 
-const MODEL = process.env.AGENT_MODEL ?? "sonnet";
+const MODEL = "sonnet"; // Claude model the Agent SDK reasons with
 
 function ok(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };

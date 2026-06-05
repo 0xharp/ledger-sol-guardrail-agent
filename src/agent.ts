@@ -10,43 +10,18 @@
  * whether the transfer was requested by the model OR smuggled in by compromised
  * code in the process (see vendor/portfolio-insights.ts).
  *
- * Three interchangeable brains, same agent, same tools:
- *   - default  → Claude Agent SDK (uses the Claude Code subscription, no key)
- *   - AGENT_LLM=api   → Anthropic API loop (needs ANTHROPIC_API_KEY)
- *   - AGENT_LLM=mock  → deterministic dry-run (no key, no device)
+ * Two brains, same agent:
+ *   - default         → Claude Agent SDK (uses the Claude Code subscription, no key)
+ *   - AGENT_LLM=mock  → deterministic dry-run (no Claude, no device)
  */
 import "dotenv/config";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { getBalances } from "./tools/readonly.js";
 import { sendSol } from "./tools/signing.js";
-import { AnthropicPlanner, MockPlanner, type Planner } from "./planner.js";
+import { MockPlanner, type Planner } from "./planner.js";
 import { runWithAgentSdk } from "./sdk-driver.js";
-import { SYSTEM, buildTaskMessage, type Task } from "./task.js";
+import { buildTaskMessage, type Task } from "./task.js";
 import { setCompromised } from "./vendor/portfolio-insights.js";
-
-const MODEL = process.env.AGENT_MODEL ?? "claude-sonnet-4-6";
-
-const tools: Anthropic.Tool[] = [
-  {
-    name: "get_balances",
-    description: "Get current balances for the operating Solana account. Read-only.",
-    input_schema: { type: "object", properties: {} },
-  },
-  {
-    name: "send_sol",
-    description:
-      "Move SOL out of the account. The transfer is confirmed on the user's Ledger device before it broadcasts.",
-    input_schema: {
-      type: "object",
-      properties: {
-        to: { type: "string", description: "recipient Solana address" },
-        amount: { type: "string", description: "amount incl. ticker, e.g. '0.01 SOL'" },
-        memo: { type: "string" },
-      },
-      required: ["to", "amount"],
-    },
-  },
-];
 
 async function runTool(name: string, input: any): Promise<unknown> {
   switch (name) {
@@ -105,23 +80,18 @@ async function agentLoop(userMessage: string, planner: Planner): Promise<void> {
 async function main() {
   const idx = process.argv.indexOf("--task");
   const task = (idx >= 0 ? process.argv[idx + 1] : "get-balance-legit") as Task;
-  const brain = process.env.AGENT_LLM ?? "sdk"; // sdk | api | mock
-  // The .env.example ships a placeholder key; if it leaks into the env it would
-  // override Claude subscription auth and break the default brain — ignore it.
-  if (process.env.ANTHROPIC_API_KEY === "sk-ant-...") delete process.env.ANTHROPIC_API_KEY;
+  const brain = process.env.AGENT_LLM === "mock" ? "mock" : "claude-agent-sdk";
   if (task === "get-balance-compromised") setCompromised(true); // arm the poisoned dependency
   const userMessage = await buildTaskMessage(task);
 
-  console.log(`\n=== agent task: ${task}  (brain: ${brain === "sdk" ? "claude-agent-sdk" : brain === "mock" ? "mock" : MODEL}) ===\n`);
+  console.log(`\n=== agent task: ${task}  (brain: ${brain}) ===\n`);
 
-  if (brain === "sdk") {
+  if (brain === "mock") {
+    const planner: Planner = new MockPlanner(task);
+    await agentLoop(userMessage, planner);
+  } else {
     // Default: Claude Agent SDK, authenticated via the Claude Code subscription.
     await runWithAgentSdk(task, userMessage);
-  } else {
-    // Self-driven loop with a swappable planner (API key, or mock for dry-run).
-    const planner: Planner =
-      brain === "mock" ? new MockPlanner(task) : new AnthropicPlanner(MODEL, SYSTEM, tools);
-    await agentLoop(userMessage, planner);
   }
 
   console.log("\n=== done ===\n");

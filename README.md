@@ -115,9 +115,8 @@ wallet-cli session view                  # note the label → SOLANA_ACCOUNT_LAB
 ```
 
 The brain authenticates through your logged-in **Claude Code subscription** — no
-API key needed (`npm i -g @anthropic-ai/claude-code` and run `claude` once to log
-in). Set `AGENT_LLM=mock` in `.env` for a scripted, no-brain dry run, or
-`AGENT_LLM=api` + `ANTHROPIC_API_KEY` to use the pay-as-you-go API.
+API key needed (`npm i -g @anthropic-ai/claude-code`, then run `claude` once to
+log in). Or set `AGENT_LLM=mock` in `.env` for a scripted, no-brain dry run.
 
 ```bash
 pnpm get-balance-legit          # agent reads the balance autonomously — no device
