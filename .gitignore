@@ -1,0 +1,12 @@
+node_modules/
+.env
+*.log
+dist/
+.DS_Store
+.idea/
+
+# Private planning docs — not for the public repo
+LEDGER BOUNTY.md
+LEDGER_AGENT_SOL_SPEC.md
+Ledger Agent Stack — Build & Show.md
+POST_DRAFT.md
